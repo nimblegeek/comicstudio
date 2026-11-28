@@ -19,6 +19,16 @@ Open `index.html` in a browser, or serve the folder:
 python3 -m http.server
 ```
 
+## Try it on your phone
+
+Comic Studio is a website, so you can open it in the phone's browser — no app store needed.
+
+1. Open the live site (or, on the same Wi-Fi, the address shown by `python3 -m http.server`).
+2. On the Photo step, tap **Take a photo** to photograph a drawing, or **Choose a photo** to pick one already on the phone.
+3. Add it to your home screen if you like: in Safari use Share → Add to Home Screen; in Chrome use the menu → Add to Home screen / Install app. It then opens like a small app, without the browser address bar.
+
+Dragging bubbles, crop handles and the “hold to see the photo” button all use the same pointer events as a mouse, so a finger works the same as a cursor. On a phone, tap a selected bubble again to jump to the text box and edit what it says. Downloading a PDF or picture uses the phone's share sheet, so you can save it to Files or send it on.
+
 ## Ideas for next versions
 
 - Perspective correction for photos taken at an angle
