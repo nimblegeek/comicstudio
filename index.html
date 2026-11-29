@@ -317,7 +317,7 @@ function render(){
  const img=step==='clean'?(showOrig?p.R:p.P):p.out;
  const st=$('#stage').getBoundingClientRect(),narrow=innerWidth<860,a=img.height/img.width;
  const maxW=st.width-(narrow?20:36),maxH=Math.max(280,innerHeight*(narrow?.62:.76));
- const cw=Math.floor(Math.min(maxW,maxH/a)),ch=Math.round(cw*a),dpr=Math.min(2.5,devicePixelRatio||1);
+ const cw=Math.floor(Math.min(maxW,maxH/a)),ch=Math.round(cw*a),dpr=Math.min(3,devicePixelRatio||1);
  const W=Math.round(cw*dpr),H=Math.round(ch*dpr);
  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.style.width=cw+'px';cv.style.height=ch+'px'}
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,W,H);
