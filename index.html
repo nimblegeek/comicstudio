@@ -92,7 +92,23 @@ button,.btn,.tool,.thumb,.seg button,label.btn{touch-action:manipulation;-webkit
 .stack{display:flex;flex-direction:column;gap:10px;margin:4px 0}
 #toast.on{transform:translateX(-50%) translateY(0);visibility:visible;opacity:1;pointer-events:auto}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#prem{margin-left:auto;order:3;font:800 15px Nunito,sans-serif;min-height:44px;padding:6px 16px;border-radius:999px;border:2.5px solid #111;background:var(--yel);color:#111;box-shadow:3px 3px 0 #111;cursor:pointer}
+#prem.on{background:#fff}
+dialog#premDlg{width:min(440px,calc(100vw - 24px));border:2.5px solid var(--line);border-radius:18px;box-shadow:6px 6px 0 var(--line);background:var(--card);color:var(--ink);padding:20px}
+dialog#premDlg::backdrop{background:rgba(10,15,40,.55)}
+#premDlg h2{font:400 32px/1.05 Bangers,sans-serif;letter-spacing:.6px;margin:0 0 6px}
+#premDlg .why{background:var(--yel);color:#111;border:2.5px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px;font-size:15px}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+.plans div{border:2.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
+.plans div.pro{background:light-dark(#eef2ff,#232c52)}
+.plans b{display:block;font:400 22px Bangers,sans-serif;letter-spacing:.5px}
+.plans ul{margin:4px 0 0;padding-left:18px}
+.price{font:400 30px Bangers,sans-serif;letter-spacing:.5px;margin:0}
+#premDlg .x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;border:2.5px solid var(--line);background:var(--btn);color:var(--ink);font:800 20px Nunito;cursor:pointer}
+#premDlg form{margin:0}
+#restoreForm{border-top:2.5px dashed var(--line);margin-top:20px;padding-top:12px}
 @media(max-width:860px){
+ #prem{order:1}nav{order:2}
  main{grid-template-columns:minmax(0,1fr);gap:14px;padding:12px max(12px,env(safe-area-inset-right)) max(24px,calc(16px + env(safe-area-inset-bottom))) max(12px,env(safe-area-inset-left))}
  .panel{position:static}
  header{gap:8px 12px}
@@ -119,6 +135,7 @@ button,.btn,.tool,.thumb,.seg button,label.btn{touch-action:manipulation;-webkit
   <button data-go="story" aria-current="step"><b>3</b>Story</button>
   <button data-go="book"><b>4</b>Book</button>
  </nav>
+ <button id="prem" type="button">★ Upgrade</button>
 </header>
 <main>
  <div id="stageWrap">
@@ -216,6 +233,31 @@ button,.btn,.tool,.thumb,.seg button,label.btn{touch-action:manipulation;-webkit
  </aside>
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
+<dialog id="premDlg" aria-labelledby="premTitle">
+ <button class="x" type="button" data-close aria-label="Close">✕</button>
+ <div id="premFree">
+  <h2 id="premTitle">Comic Studio Premium</h2>
+  <p class="why" id="premWhy" hidden></p>
+  <div class="plans">
+   <div><b>Free</b><ul><li>Up to 3 pages per book</li><li>Small “Made with Comic Studio” line on exports</li></ul></div>
+   <div class="pro"><b>Premium</b><ul><li>As many pages as you like</li><li>Clean exports, no watermark</li></ul></div>
+  </div>
+  <p class="price">249 kr / year</p>
+  <p class="hint">One payment a year. Cancel any time and it simply stops at the end of the year.</p>
+  <button class="btn primary big wide" id="premBuy" type="button">Upgrade to Premium</button>
+  <form id="restoreForm">
+   <label class="f" for="premEmail">Already paid? Restore on this device</label>
+   <div class="row" style="margin:4px 0 0"><input type="text" id="premEmail" inputmode="email" autocomplete="email" placeholder="The email you paid with" style="flex:2 1 180px"><button class="btn" type="submit" id="premRestore">Restore</button></div>
+  </form>
+ </div>
+ <div id="premPro" hidden>
+  <h2>You have Premium ★</h2>
+  <p class="lead" id="premUntil"></p>
+  <p class="hint">Unlimited pages and clean exports are switched on in this browser.</p>
+  <button class="btn wide" id="premManage" type="button">Manage or cancel subscription</button>
+  <button class="btn wide" id="premForget" type="button" style="margin-top:10px">Sign out of Premium on this device</button>
+ </div>
+</dialog>
 
 <script>
 {
@@ -434,14 +476,54 @@ let delArm=0;$('#pgDel').addEventListener('click',e=>{const b=e.currentTarget;if
 
 function loadImg(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const s=Math.min(1,2000/Math.max(im.naturalWidth,im.naturalHeight)),
  c=mk(Math.round(im.naturalWidth*s),Math.round(im.naturalHeight*s));c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c)};im.onerror=()=>rej(new Error('That file is not a picture'));im.src=url})}
-async function addFiles(files){const list=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name));if(!list.length)return;
+async function addFiles(files){let list=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|heic)$/i.test(f.name));if(!list.length)return;
+ if(!premium()){const room=Math.max(0,FREE_PAGES-pages.length);if(!room)return openPremium(needPages());if(list.length>room){list=list.slice(0,room);setTimeout(()=>openPremium(`Added the first ${room} – `+needPages()),2900)}}
  toast('Cleaning up your drawing…');await new Promise(r=>setTimeout(r,30));let first=-1;
  for(const f of list){const url=URL.createObjectURL(f);try{const c=await loadImg(url);pages.push(makePage(c));if(first<0)first=pages.length-1}catch(err){toast(err.message)}URL.revokeObjectURL(url)}
  if(first>=0){cur=first;setStep('clean');toast(list.length>1?`Added ${list.length} pages`:'Page added! Drag the corners to crop.')}}
-function bindPick(inp){inp.addEventListener('change',()=>{addFiles(inp.files);inp.value=''})}
+function bindPick(inp){inp.addEventListener('change',()=>{addFiles(inp.files);inp.value=''});
+ inp.addEventListener('click',e=>{if(!premium()&&pages.length>=FREE_PAGES){e.preventDefault();openPremium(needPages())}})}
 $$('input.pick').forEach(bindPick);
 const st=$('#stage');st.addEventListener('dragover',e=>{e.preventDefault();st.classList.add('drop')});st.addEventListener('dragleave',()=>st.classList.remove('drop'));
 st.addEventListener('drop',e=>{e.preventDefault();st.classList.remove('drop');addFiles(e.dataTransfer.files)});
+
+/* ---------- premium ----------
+   The server (/api/*) asks Stripe whether a subscription is active and answers with a
+   signed licence. We keep it in localStorage and only read its expiry here; the server
+   checks the signature whenever we ask it to renew. */
+const FREE_PAGES=3,LIC_KEY='comicstudio.licence',RECHECK=24*3600;
+let lic=null;try{lic=JSON.parse(localStorage.getItem(LIC_KEY))}catch(e){}
+const nowS=()=>Math.floor(Date.now()/1000);
+const premium=()=>!!(lic&&lic.token&&lic.exp>nowS());
+function setLic(l){lic=l;try{l?localStorage.setItem(LIC_KEY,JSON.stringify(l)):localStorage.removeItem(LIC_KEY)}catch(e){}syncPrem()}
+function syncPrem(){const on=premium(),b=$('#prem');b.textContent=on?'★ Premium':'★ Upgrade';b.classList.toggle('on',on)}
+async function api(path,body){const r=await fetch('/api/'+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ let d={};try{d=await r.json()}catch(e){}if(!r.ok){const err=new Error(d.error||'Could not reach the payment service');err.status=r.status;throw err}return d}
+function openPremium(why){const on=premium();$('#premFree').hidden=on;$('#premPro').hidden=!on;
+ const w=$('#premWhy');w.hidden=!why;w.textContent=why||'';
+ if(on)$('#premUntil').textContent='Paid until '+new Date(lic.pe*1000).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})+'.';
+ const d=$('#premDlg');if(!d.open)d.showModal()}
+const needPages=n=>`Free books can have ${FREE_PAGES} pages${n?`, and this one has ${n}`:''}. Premium lets you add as many as you like.`;
+$('#prem').addEventListener('click',()=>openPremium());
+$$('#premDlg [data-close]').forEach(b=>b.addEventListener('click',()=>$('#premDlg').close()));
+$('#premDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close()});
+async function busy(btn,label,fn){const t=btn.textContent;btn.disabled=true;btn.textContent=label;try{await fn()}catch(e){toast(e.message)}finally{btn.disabled=false;btn.textContent=t}}
+$('#premBuy').addEventListener('click',e=>busy(e.currentTarget,'Opening checkout…',async()=>{const{url}=await api('checkout',{});location.href=url}));
+$('#restoreForm').addEventListener('submit',e=>{e.preventDefault();const email=$('#premEmail').value.trim();if(!email)return toast('Type the email you paid with');
+ busy($('#premRestore'),'Checking…',async()=>{setLic(await api('verify',{email}));$('#premDlg').close();toast('Premium restored. Enjoy!')})});
+$('#premManage').addEventListener('click',e=>busy(e.currentTarget,'Opening…',async()=>{const{url}=await api('portal',{token:lic.token});location.href=url}));
+$('#premForget').addEventListener('click',()=>{setLic(null);$('#premDlg').close();toast('Premium removed from this device')});
+async function recheck(){if(!lic||!lic.token||nowS()-(lic.iat||0)<RECHECK)return;
+ try{setLic(await api('verify',{token:lic.token}))}catch(e){if(e.status===401||e.status===402){setLic(null);toast('Your Premium has ended')}}}
+async function premiumOnLoad(){const q=new URLSearchParams(location.search),sid=q.get('session_id'),cancelled=q.get('upgrade')==='cancelled';
+ if(sid||cancelled)history.replaceState(null,'',location.pathname+location.hash);
+ syncPrem();
+ if(cancelled)toast('No worries, nothing was charged');
+ if(sid){toast('Unlocking Premium…');try{setLic(await api('verify',{session_id:sid}));toast('Welcome to Premium! ★')}catch(e){toast(e.message)}}
+ else recheck()}
+function watermark(c){if(premium())return c;const x=c.getContext('2d'),s=Math.max(12,c.width*.016),t='Made with Comic Studio · getcomicstudio.com';
+ x.save();x.font=`700 ${s}px Nunito,sans-serif`;x.textAlign='right';x.textBaseline='bottom';const w=x.measureText(t).width,pad=s*.5,X=c.width-s,Y=c.height-s*.8;
+ x.fillStyle='rgba(255,255,255,.85)';x.fillRect(X-w-pad,Y-s*1.25,w+pad*2,s*1.5);x.fillStyle='rgba(30,35,60,.8)';x.fillText(t,X,Y);x.restore();return c}
 
 /* ---------- export ---------- */
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2800)}
@@ -468,17 +550,19 @@ function cover(W,H){const c=mk(W,H),x=c.getContext('2d');x.fillStyle='#2346d8';x
  f.L.forEach((l,i)=>{const yy=H*.17+i*f.s*1.02-(f.L.length-1)*f.s*.5;x.fillStyle='#111';x.fillText(l,W/2+W*.012,yy+W*.012);x.lineWidth=W*.012;x.strokeStyle='#111';x.strokeText(l,W/2,yy);x.fillStyle='#ffd23f';x.fillText(l,W/2,yy)});
  const by=$('#bBy').value.trim();if(by){x.font=`700 ${W*.045}px "Comic Neue",sans-serif`;x.fillStyle='#fff';x.fillText('by '+by,W/2,H*.3+(f.L.length-1)*f.s*.5)}
  return c}
-$('#bPdf').addEventListener('click',async()=>{if(!pages.length)return toast('Add a page first');if(!window.jspdf)return toast('The PDF maker did not load. Check your connection and reload.');
+$('#bPdf').addEventListener('click',async()=>{if(!pages.length)return toast('Add a page first');
+ if(!premium()&&pages.length>FREE_PAGES)return openPremium(needPages(pages.length)+' Remove some pages, or upgrade to print them all.');if(!window.jspdf)return toast('The PDF maker did not load. Check your connection and reload.');
  toast('Making your comic book…');await new Promise(r=>setTimeout(r,30));
  const {jsPDF}=window.jspdf,[A,Bm]=paper==='a4'?[210,297]:[215.9,279.4],bl=$('#bBleed').checked?3:0;let doc=null;
  const put=(c)=>{const land=c.width>c.height*1.05,pw=(land?Bm:A)+2*bl,ph=(land?A:Bm)+2*bl,o=land?'l':'p';
   if(!doc)doc=new jsPDF({unit:'mm',format:[pw,ph],orientation:o,compress:true});else doc.addPage([pw,ph],o);
   const full=c.isCover,m=full?0:bl+8,aw=pw-2*m,ah=ph-2*m,s=Math.min(aw/c.width,ah/c.height),w=full?pw:c.width*s,h=full?ph:c.height*s;
-  doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',full?0:(pw-w)/2,full?0:(ph-h)/2,w,h)};
+  doc.addImage(c.toDataURL('image/jpeg',.92),'JPEG',full?0:(pw-w)/2,full?0:(ph-h)/2,w,h);
+  if(!premium()){doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(full?230:110);doc.text('Made with Comic Studio · getcomicstudio.com',pw/2,ph-bl-(full?6:3.5),{align:'center'})}};
  try{if($('#bCover').checked){const cw=1240,c=cover(cw,Math.round(cw*(Bm+2*bl)/(A+2*bl)));c.isCover=true;put(c)}
   for(const p of pages)put(pageCanvas(p,Math.max(p.out.width,1800)));
   await save(slug()+'.pdf',doc.output('arraybuffer'))}catch(e){toast('Something went wrong making the PDF')}});
-$('#bPng').addEventListener('click',()=>{const p=pages[cur];if(!p)return;pageCanvas(p,Math.max(p.out.width,1800)).toBlob(b=>save(`${slug()}-page-${cur+1}.png`,b),'image/png')});
+$('#bPng').addEventListener('click',()=>{const p=pages[cur];if(!p)return;watermark(pageCanvas(p,Math.max(p.out.width,1800))).toBlob(b=>save(`${slug()}-page-${cur+1}.png`,b),'image/png')});
 $('#bSave').addEventListener('click',()=>{if(!pages.length)return toast('Nothing to save yet');
  const data={app:'comic-studio',v:1,title:$('#bTitle').value,by:$('#bBy').value,pages:pages.map(p=>({src:p.src.toDataURL('image/jpeg',.9),rot:p.rot,tilt:p.tilt,crop:p.crop,clean:p.clean,whiten:p.whiten,ink:p.ink,color:p.color,items:p.items}))};
  save(slug()+'-project.json',JSON.stringify(data))});
@@ -532,6 +616,7 @@ function start(){
   {id:uid(),t:'shout',x:.64,y:.89,w:.31,h:.14,tx:.5,ty:.9,text:'Higher, Blobby!',color:COLORS[0]}]);
  pages=[p];cur=0;sel=p.items[1].id;setStep('story');drawPreviews()}
 start();
+premiumOnLoad();
 document.fonts&&document.fonts.ready.then(()=>Promise.all(['400 20px Bangers','700 20px "Comic Neue"','italic 700 20px "Comic Neue"','italic 400 20px "Comic Neue"'].map(f=>document.fonts.load(f)))).then(()=>{render();drawThumbs();drawPreviews()}).catch(()=>{});
 try{window.claude&&window.claude.use&&window.claude.use('downloads').then(d=>{downloads=d}).catch(()=>{})}catch(e){}
 }
