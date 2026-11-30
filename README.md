@@ -11,9 +11,13 @@ Turn photos of hand-drawn comics into clean, printable comic books. Built for a 
 
 Everything runs in the browser in one file: `index.html`. The only outside resources are Google Fonts and jsPDF from cdnjs.
 
+## Free and Premium
+
+The free version makes books of up to 3 pages, with a small "Made with Comic Studio" line on exports. Premium (249 kr per year) removes both limits. Payments go through Stripe using three small serverless functions in `api/`. See [SETUP.md](SETUP.md) for how it works and how to switch it on.
+
 ## Run it
 
-Open `index.html` in a browser, or serve the folder:
+Open `index.html` in a browser, or serve the folder (the Upgrade button needs `vercel dev` and the Stripe settings from SETUP.md):
 
 ```
 python3 -m http.server

@@ -1,0 +1,12 @@
+{
+  "name": "comicstudio",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "stripe": "23.2.0"
+  }
+}
